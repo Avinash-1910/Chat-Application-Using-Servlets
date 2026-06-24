@@ -1,20 +1,27 @@
 package com.chat;
 
-import java.io.*;
-import java.util.*;
-import javax.servlet.*;
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import javax.servlet.ServletException;
 import javax.servlet.http.*;
 
 public class MessageServlet extends HttpServlet {
 
-    private static List<String> messages = new ArrayList<>();
+    private static final List<String> messages =
+            Collections.synchronizedList(new ArrayList<>());
 
+    @Override
     protected void doPost(HttpServletRequest request,
                           HttpServletResponse response)
             throws ServletException, IOException {
 
         String user =
-                (String) request.getSession().getAttribute("user");
+                (String) request.getSession()
+                        .getAttribute("user");
 
         String msg = request.getParameter("message");
 
@@ -22,10 +29,11 @@ public class MessageServlet extends HttpServlet {
                 msg != null &&
                 !msg.trim().isEmpty()) {
 
-            messages.add(user + ": " + msg);
+            messages.add(user + ": " + msg.trim());
         }
     }
 
+    @Override
     protected void doGet(HttpServletRequest request,
                          HttpServletResponse response)
             throws ServletException, IOException {
@@ -34,8 +42,10 @@ public class MessageServlet extends HttpServlet {
 
         PrintWriter out = response.getWriter();
 
-        for (String m : messages) {
-            out.println(m);
+        synchronized (messages) {
+            for (String message : messages) {
+                out.println(message);
+            }
         }
     }
 }
